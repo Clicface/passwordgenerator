@@ -1,12 +1,18 @@
 name: Dependabot auto-merge
 
-# pull_request_target runs in the context of the base branch, which is what
-# gives GITHUB_TOKEN write access -- on a plain `pull_request` event Dependabot
-# PRs only get a read-only token and cannot enable auto-merge.
+# This used to run on `pull_request_target`. Since 2 December 2026 GitHub
+# blocks that event on public repositories by default: every run ended in
+# `startup_failure` before a single job started, so Dependabot PRs went green
+# and stayed open with nothing reporting why. Rather than write an Actions
+# policy to re-allow a trigger GitHub now restricts, this follows the pattern
+# GitHub documents for Dependabot auto-merge: a plain `pull_request` event,
+# with the write access the job needs requested in `permissions` below.
 #
-# This is only safe because the job never checks out or executes the PR's code.
-# It reads metadata and calls the API. Do not add an actions/checkout step here.
-on: pull_request_target
+# The job never checks out or executes the PR's code. It reads metadata and
+# calls the API. Do not add an actions/checkout step here. PRs from forks get a
+# read-only token whatever this file asks for, and the `if` below skips anything
+# Dependabot did not open.
+on: pull_request
 
 permissions:
   contents: write
@@ -16,7 +22,7 @@ jobs:
   auto-merge:
     name: Enable auto-merge
     runs-on: ubuntu-latest
-    if: github.actor == 'dependabot[bot]'
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
     steps:
       - name: Fetch Dependabot metadata
         id: metadata
